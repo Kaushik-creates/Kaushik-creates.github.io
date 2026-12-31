@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-terracotta: #e05a2b;
+  --color-terracotta-deep: #d64f22;
+  --color-terracotta-bright: #ea6534;
+  --color-canvas: #08080a;
+  --color-card: #0e0e10;
+  --color-card-elevated: #141416;
+  --color-ivory: #f5f0eb;
+  --color-ivory-muted: #a69f99;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #08080a;
+    color: #f5f0eb;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid #ea6534;
+    outline-offset: 2px;
+  }
+}
+
+/* Shimmer effect for hero wordmark hover */
+@keyframes shimmerWave {
+  0% {
+    background-position: -180% 0;
+  }
+  100% {
+    background-position: 180% 0;
+  }
+}
+
+.wordmark-shimmer {
+  background-image: linear-gradient(
+    110deg,
+    #ffffff 0%,
+    #ffffff 36%,
+    #ffd7b8 50%,
+    #ffffff 64%,
+    #ffffff 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.wordmark-shimmer:hover {
+  animation: shimmerWave 1.4s ease-in-out infinite;
+}
+
+/* Ambient amber diagonal light streak behind hero frame */
+.amber-streak {
+  background: linear-gradient(
+    125deg,
+    transparent 0%,
+    rgba(234, 101, 52, 0.0) 35%,
+    rgba(234, 101, 52, 0.45) 48%,
+    rgba(255, 168, 107, 0.85) 50%,
+    rgba(214, 79, 34, 0.35) 52%,
+    transparent 65%
+  );
+}
+
+/* Subtle glowing trace border */
+@keyframes borderTrace {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.glow-border-trace {
+  background: linear-gradient(
+    90deg,
+    rgba(234, 101, 52, 0.25),
+    rgba(255, 179, 128, 0.9),
+    rgba(214, 79, 34, 0.3),
+    rgba(255, 179, 128, 0.9),
+    rgba(234, 101, 52, 0.25)
+  );
+  background-size: 200% 100%;
+  animation: borderTrace 4.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

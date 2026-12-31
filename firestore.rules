@@ -1,0 +1,346 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner() {
+      return isSignedIn()
+        && request.auth.token.email == 'kaushikjain2004@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalUrl(data, key, maxLen) {
+      return !(key in data) || (
+        data[key] is string
+        && data[key].size() <= maxLen
+        && data[key].matches('^(|https?://[^\\s]{1,290}|/assets/[^\\s]{1,240})$')
+      );
+    }
+
+    function isOptionalMediaUrl(data, key, maxLen) {
+      return !(key in data) || (
+        data[key] is string
+        && data[key].size() <= maxLen
+        && data[key].matches('^(|https?://[^\\s]{1,490}|/assets/[^\\s]{1,240}|/src/assets/[^\\s]{1,200})$')
+      );
+    }
+
+    function isOptionalEmail(data, key, maxLen) {
+      return !(key in data) || (
+        data[key] is string
+        && data[key].size() <= maxLen
+        && data[key].matches('^(|[^@\\s]+@[^@\\s]+\\.[^@\\s]+)$')
+      );
+    }
+
+    function isBoundedStringList(arr, maxSize) {
+      return arr is list
+        && arr.size() <= maxSize
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 300));
+    }
+
+    function isPortfolioPublic(portfolioId) {
+      return exists(/databases/$(database)/documents/portfolios/$(portfolioId))
+        && get(/databases/$(database)/documents/portfolios/$(portfolioId)).data.isPublic == true;
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (called on BOTH create and update)
+    // -------------------------------------------------------------------------
+    function isValidProfile(data) {
+      return data.keys().hasAll([
+          'fullName', 'headline', 'bio', 'isPublic', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fullName', 'headline', 'bio', 'location', 'availability',
+          'heroImageUrl', 'heroImageAlt', 'publicEmail', 'githubUrl',
+          'linkedinUrl', 'websiteUrl', 'metricOneValue', 'metricOneLabel',
+          'metricTwoValue', 'metricTwoLabel', 'metricThreeValue', 'metricThreeLabel',
+          'isPublic', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 160
+        && data.bio is string && data.bio.size() >= 1 && data.bio.size() <= 1200
+        && isOptionalString(data, 'location', 100)
+        && isOptionalString(data, 'availability', 100)
+        && isOptionalMediaUrl(data, 'heroImageUrl', 500)
+        && isOptionalString(data, 'heroImageAlt', 160)
+        && isOptionalEmail(data, 'publicEmail', 160)
+        && isOptionalUrl(data, 'githubUrl', 300)
+        && isOptionalUrl(data, 'linkedinUrl', 300)
+        && isOptionalUrl(data, 'websiteUrl', 300)
+        && isOptionalString(data, 'metricOneValue', 40)
+        && isOptionalString(data, 'metricOneLabel', 60)
+        && isOptionalString(data, 'metricTwoValue', 40)
+        && isOptionalString(data, 'metricTwoLabel', 60)
+        && isOptionalString(data, 'metricThreeValue', 40)
+        && isOptionalString(data, 'metricThreeLabel', 60)
+        && data.isPublic is bool
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.ownerUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'year', 'summary', 'highlights',
+          'technologies', 'featured', 'sortOrder', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'category', 'year', 'role', 'summary', 'details',
+          'highlights', 'technologies', 'imageUrl', 'liveUrl', 'repoUrl',
+          'featured', 'sortOrder', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 48
+        && data.year is string && data.year.size() >= 1 && data.year.size() <= 24
+        && isOptionalString(data, 'role', 80)
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 320
+        && isOptionalString(data, 'details', 2000)
+        && isBoundedStringList(data.highlights, 8)
+        && isBoundedStringList(data.technologies, 10)
+        && isOptionalMediaUrl(data, 'imageUrl', 500)
+        && isOptionalUrl(data, 'liveUrl', 300)
+        && isOptionalUrl(data, 'repoUrl', 300)
+        && data.featured is bool
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.ownerUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExperience(data) {
+      return data.keys().hasAll([
+          'role', 'organization', 'period', 'summary', 'highlights',
+          'sortOrder', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'role', 'organization', 'location', 'period', 'summary',
+          'highlights', 'sortOrder', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 120
+        && data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 120
+        && isOptionalString(data, 'location', 100)
+        && data.period is string && data.period.size() >= 1 && data.period.size() <= 60
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 800
+        && isBoundedStringList(data.highlights, 8)
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.ownerUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSkillGroup(data) {
+      return data.keys().hasAll([
+          'groupName', 'items', 'sortOrder', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'groupName', 'description', 'items', 'sortOrder', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.groupName is string && data.groupName.size() >= 1 && data.groupName.size() <= 80
+        && isOptionalString(data, 'description', 240)
+        && isBoundedStringList(data.items, 16)
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.ownerUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEducation(data) {
+      return data.keys().hasAll([
+          'degree', 'institution', 'period', 'sortOrder', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'degree', 'institution', 'location', 'period', 'notes',
+          'sortOrder', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.degree is string && data.degree.size() >= 1 && data.degree.size() <= 140
+        && data.institution is string && data.institution.size() >= 1 && data.institution.size() <= 140
+        && isOptionalString(data, 'location', 100)
+        && data.period is string && data.period.size() >= 1 && data.period.size() <= 60
+        && isOptionalString(data, 'notes', 400)
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.ownerUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Portfolios Collection & Subcollections
+    // -------------------------------------------------------------------------
+    match /portfolios/{portfolioId} {
+      allow get: if isValidId(portfolioId)
+        && (isOwner() || (resource != null && existing().isPublic == true));
+      allow list: if isOwner() || existing().isPublic == true;
+
+      allow create: if isOwner()
+        && isValidId(portfolioId)
+        && isValidProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner()
+        && isValidId(portfolioId)
+        && isValidProfile(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['isPublic', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'headline', 'bio', 'location', 'availability',
+            'heroImageUrl', 'heroImageAlt', 'publicEmail', 'githubUrl',
+            'linkedinUrl', 'websiteUrl', 'metricOneValue', 'metricOneLabel',
+            'metricTwoValue', 'metricTwoLabel', 'metricThreeValue', 'metricThreeLabel',
+            'isPublic', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner() && isValidId(portfolioId);
+
+      // Projects subcollection
+      match /projects/{projectId} {
+        allow get: if isValidId(portfolioId) && isValidId(projectId)
+          && (isOwner() || isPortfolioPublic(portfolioId));
+        allow list: if isOwner() || isPortfolioPublic(portfolioId);
+
+        allow create: if isOwner()
+          && isValidId(portfolioId) && isValidId(projectId)
+          && isValidProject(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/portfolios/$(portfolioId));
+
+        allow update: if isOwner()
+          && isValidId(portfolioId) && isValidId(projectId)
+          && isValidProject(incoming())
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'year', 'role', 'summary', 'details',
+            'highlights', 'technologies', 'imageUrl', 'liveUrl', 'repoUrl',
+            'featured', 'sortOrder', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner() && isValidId(portfolioId) && isValidId(projectId);
+      }
+
+      // Experiences subcollection
+      match /experiences/{experienceId} {
+        allow get: if isValidId(portfolioId) && isValidId(experienceId)
+          && (isOwner() || isPortfolioPublic(portfolioId));
+        allow list: if isOwner() || isPortfolioPublic(portfolioId);
+
+        allow create: if isOwner()
+          && isValidId(portfolioId) && isValidId(experienceId)
+          && isValidExperience(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/portfolios/$(portfolioId));
+
+        allow update: if isOwner()
+          && isValidId(portfolioId) && isValidId(experienceId)
+          && isValidExperience(incoming())
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'role', 'organization', 'location', 'period', 'summary',
+            'highlights', 'sortOrder', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner() && isValidId(portfolioId) && isValidId(experienceId);
+      }
+
+      // Skills subcollection
+      match /skills/{skillId} {
+        allow get: if isValidId(portfolioId) && isValidId(skillId)
+          && (isOwner() || isPortfolioPublic(portfolioId));
+        allow list: if isOwner() || isPortfolioPublic(portfolioId);
+
+        allow create: if isOwner()
+          && isValidId(portfolioId) && isValidId(skillId)
+          && isValidSkillGroup(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/portfolios/$(portfolioId));
+
+        allow update: if isOwner()
+          && isValidId(portfolioId) && isValidId(skillId)
+          && isValidSkillGroup(incoming())
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'groupName', 'description', 'items', 'sortOrder', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner() && isValidId(portfolioId) && isValidId(skillId);
+      }
+
+      // Education subcollection
+      match /education/{educationId} {
+        allow get: if isValidId(portfolioId) && isValidId(educationId)
+          && (isOwner() || isPortfolioPublic(portfolioId));
+        allow list: if isOwner() || isPortfolioPublic(portfolioId);
+
+        allow create: if isOwner()
+          && isValidId(portfolioId) && isValidId(educationId)
+          && isValidEducation(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/portfolios/$(portfolioId));
+
+        allow update: if isOwner()
+          && isValidId(portfolioId) && isValidId(educationId)
+          && isValidEducation(incoming())
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'degree', 'institution', 'location', 'period', 'notes',
+            'sortOrder', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner() && isValidId(portfolioId) && isValidId(educationId);
+      }
+    }
+  }
+}

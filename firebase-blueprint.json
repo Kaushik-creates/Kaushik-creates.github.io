@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "PortfolioProfile": {
+      "title": "PortfolioProfile",
+      "description": "Publicly viewable portfolio header, bio, contact links, and visibility flag owned by a single verified owner.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "headline": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "bio": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "location": { "type": "string", "maxLength": 100 },
+        "availability": { "type": "string", "maxLength": 100 },
+        "heroImageUrl": { "type": "string", "maxLength": 500, "pattern": "^(|https?://.{1,490}|/src/assets/.{1,200})$" },
+        "heroImageAlt": { "type": "string", "maxLength": 160 },
+        "publicEmail": { "type": "string", "maxLength": 160, "pattern": "^(|[^@\\s]+@[^@\\s]+\\.[^@\\s]+)$" },
+        "githubUrl": { "type": "string", "maxLength": 300, "pattern": "^(|https?://.{1,290})$" },
+        "linkedinUrl": { "type": "string", "maxLength": 300, "pattern": "^(|https?://.{1,290})$" },
+        "websiteUrl": { "type": "string", "maxLength": 300, "pattern": "^(|https?://.{1,290})$" },
+        "metricOneValue": { "type": "string", "maxLength": 40 },
+        "metricOneLabel": { "type": "string", "maxLength": 60 },
+        "metricTwoValue": { "type": "string", "maxLength": 40 },
+        "metricTwoLabel": { "type": "string", "maxLength": 60 },
+        "metricThreeValue": { "type": "string", "maxLength": 40 },
+        "metricThreeLabel": { "type": "string", "maxLength": 60 },
+        "isPublic": { "type": "boolean" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "headline", "bio", "isPublic", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "PortfolioProject": {
+      "title": "PortfolioProject",
+      "description": "Project showcase item displayed in the portfolio gallery and detail lightbox modal.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "year": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "role": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "details": { "type": "string", "maxLength": 2000 },
+        "highlights": { "type": "array", "description": "Bounded up to 8 concise outcome bullets" },
+        "technologies": { "type": "array", "description": "Bounded up to 10 technology labels" },
+        "imageUrl": { "type": "string", "maxLength": 500, "pattern": "^(|https?://.{1,490}|/src/assets/.{1,200})$" },
+        "liveUrl": { "type": "string", "maxLength": 300, "pattern": "^(|https?://.{1,290})$" },
+        "repoUrl": { "type": "string", "maxLength": 300, "pattern": "^(|https?://.{1,290})$" },
+        "featured": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "year", "summary", "highlights", "technologies", "featured", "sortOrder", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "PortfolioExperience": {
+      "title": "PortfolioExperience",
+      "description": "Career timeline entry with role, company, timeframe, summary, and outcomes.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "organization": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "location": { "type": "string", "maxLength": 100 },
+        "period": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "highlights": { "type": "array", "description": "Bounded up to 8 concise bullets" },
+        "sortOrder": { "type": "number" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "organization", "period", "summary", "highlights", "sortOrder", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "PortfolioSkillGroup": {
+      "title": "PortfolioSkillGroup",
+      "description": "Categorized technical and craft skills group.",
+      "type": "object",
+      "properties": {
+        "groupName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 240 },
+        "items": { "type": "array", "description": "Bounded up to 16 skill labels" },
+        "sortOrder": { "type": "number" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupName", "items", "sortOrder", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "PortfolioEducation": {
+      "title": "PortfolioEducation",
+      "description": "Academic degree, institution, timeframe, and honors entry.",
+      "type": "object",
+      "properties": {
+        "degree": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "institution": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "location": { "type": "string", "maxLength": 100 },
+        "period": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "sortOrder": { "type": "number" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["degree", "institution", "period", "sortOrder", "ownerUid", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/portfolios/{portfolioId}": {
+      "schema": { "$ref": "#/entities/PortfolioProfile" },
+      "description": "Main portfolio profile document. Readable publicly only when isPublic is true; writable strictly by verified owner."
+    },
+    "/portfolios/{portfolioId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/PortfolioProject" },
+      "description": "Portfolio projects gallery items gated by parent isPublic flag for reads and verified owner for writes."
+    },
+    "/portfolios/{portfolioId}/experiences/{experienceId}": {
+      "schema": { "$ref": "#/entities/PortfolioExperience" },
+      "description": "Career timeline entries gated by parent isPublic flag for reads and verified owner for writes."
+    },
+    "/portfolios/{portfolioId}/skills/{skillId}": {
+      "schema": { "$ref": "#/entities/PortfolioSkillGroup" },
+      "description": "Categorized skill groups gated by parent isPublic flag for reads and verified owner for writes."
+    },
+    "/portfolios/{portfolioId}/education/{educationId}": {
+      "schema": { "$ref": "#/entities/PortfolioEducation" },
+      "description": "Education history entries gated by parent isPublic flag for reads and verified owner for writes."
+    }
+  }
+}

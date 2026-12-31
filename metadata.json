@@ -1,0 +1,6 @@
+{
+  "name": "Kaushik Jain — Portfolio",
+  "description": "Clean modern minimalist personal profile portfolio with shareable view-only access and owner-only editing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
