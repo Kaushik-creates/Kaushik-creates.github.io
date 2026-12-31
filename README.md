@@ -11,7 +11,6 @@ Welcome to the source code for my personal portfolio website, showcasing my proj
 - **Contact:** Direct links to connect with me on LinkedIn and GitHub.
 
 ## 🛠️ Built With
-- Prototyped with **Google AI Studio**
 - Hosted on **GitHub Pages**
 
 ## 📫 Connect With Me
