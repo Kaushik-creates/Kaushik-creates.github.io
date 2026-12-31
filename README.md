@@ -2,7 +2,7 @@
 
 Welcome to the source code for my personal portfolio website, showcasing my projects in **Business Analytics, Data Analysis, Financial Analysis, and MIS Reporting**.
 
-🔗 **Live Preview:** [https://kaushik-creates.github.io/Kaushik_Jain_Profile_Portfolio/](https://kaushik-creates.github.io/Kaushik_Jain_Profile_Portfolio/)
+🔗 **Live Preview:** https://kaushik-creates.github.io/
 
 ## 🚀 What's Inside
 - **About Me:** Management enthusiast focused on turning raw data into clear business insights and reports.
