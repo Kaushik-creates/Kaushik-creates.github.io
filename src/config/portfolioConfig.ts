@@ -2,7 +2,7 @@ export const LINKEDIN_URL = 'https://www.linkedin.com/in/kaushikjain2004';
 export const GITHUB_URL = 'https://github.com/Kaushik-creates';
 export const EMAIL_ADDRESS = 'kaushikjain3747@gmail.com';
 export const PHONE_NUMBER = '8319328720';
-export const RESUME_URL = '/assets/aistudio/Kaushik_Jain_Resume_ee66fb7b.pdf';
+export const RESUME_URL = '/assets/aistudio/Kaushik_Jain_Resume_13fd33fd.pdf';
 export const MRP_PDF_URL = '/assets/aistudio/MRP_Personal_Budgeting_Book___Finacial_stress_2b65c10a.pdf';
 
 export const HERO_PORTRAIT_URL = '/src/assets/images/kaushik_hero_cutout.png';
