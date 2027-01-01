@@ -11,8 +11,11 @@ export function Preloader({ onComplete }: PreloaderProps) {
 
   useEffect(() => {
     const start = performance.now();
-    const duration = 1250;
+    const isTouchViewport = window.innerWidth < 1024;
+    const duration = isTouchViewport ? 380 : 540;
     let raf = 0;
+    let hideTimer = 0;
+    let doneTimer = 0;
 
     const tick = (now: number) => {
       const ratio = Math.min(1, (now - start) / duration);
@@ -21,15 +24,19 @@ export function Preloader({ onComplete }: PreloaderProps) {
       if (ratio < 1) {
         raf = requestAnimationFrame(tick);
       } else {
-        window.setTimeout(() => {
+        hideTimer = window.setTimeout(() => {
           setVisible(false);
-          window.setTimeout(onComplete, 420);
-        }, 140);
+          doneTimer = window.setTimeout(onComplete, 180);
+        }, 60);
       }
     };
 
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(hideTimer);
+      window.clearTimeout(doneTimer);
+    };
   }, [onComplete]);
 
   return (

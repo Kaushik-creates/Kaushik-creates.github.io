@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import { Lock } from 'lucide-react';
-import { auth, googleProvider } from './firebase';
+import { auth, googleProvider, isFirebaseConfigured } from './firebase';
 import { DEFAULT_PORTFOLIO } from './data/defaultPortfolio';
 import {
   OWNER_EMAIL,
@@ -34,13 +34,18 @@ import { TerracottaHero } from './components/TerracottaHero';
 import { SocialDock } from './components/SocialDock';
 import { AboutSection } from './components/AboutSection';
 import { ProjectsSection } from './components/ProjectsSection';
-import { ProjectModal } from './components/ProjectModal';
 import { ContactSection } from './components/ContactSection';
-import { OwnerEditorDrawer } from './components/OwnerEditorDrawer';
 import { Footer } from './components/Footer';
 import { Toast, ToastMessage } from './components/Toast';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { MotionBanner } from './components/MotionBanner';
+
+const ProjectModal = lazy(() =>
+  import('./components/ProjectModal').then((m) => ({ default: m.ProjectModal })),
+);
+const OwnerEditorDrawer = lazy(() =>
+  import('./components/OwnerEditorDrawer').then((m) => ({ default: m.OwnerEditorDrawer })),
+);
 
 function isVerifiedOwner(user: User | null): boolean {
   return Boolean(
@@ -76,6 +81,11 @@ function PortfolioApp() {
   }, []);
 
   useEffect(() => {
+    if (!isFirebaseConfigured || !auth) {
+      setAuthReady(true);
+      setLoading(false);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
@@ -117,6 +127,13 @@ function PortfolioApp() {
   }, [authReady, ownerAuthenticated, loadData]);
 
   const handleSignIn = async () => {
+    if (!isFirebaseConfigured || !auth || !googleProvider) {
+      showToast(
+        'error',
+        'Live owner editing is disabled in this static preview (no Firebase API key configured).',
+      );
+      return;
+    }
     try {
       const credential = await signInWithPopup(auth, googleProvider);
       if (!isVerifiedOwner(credential.user)) {
@@ -136,6 +153,7 @@ function PortfolioApp() {
   };
 
   const handleSignOut = async () => {
+    if (!auth) return;
     try {
       await signOut(auth);
       setEditorOpen(false);
@@ -329,17 +347,24 @@ function PortfolioApp() {
       <ScrollProgressBar />
       <Preloader onComplete={() => setPreloaderDone(true)} />
 
-      {/* Subtle ambient drifting glow orbs behind dark sections */}
+      {/* Lightweight static glow on mobile/tablet; animated orbs on desktop GPUs */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div
+          className="lg:hidden absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(circle at 85% 8%, rgba(234,101,52,0.08), transparent 40%), radial-gradient(circle at 12% 86%, rgba(214,79,34,0.07), transparent 40%)',
+          }}
+        />
         <motion.div
           animate={{ x: [0, 60, 0], y: [0, -40, 0] }}
           transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -top-40 right-[8%] w-[420px] h-[420px] rounded-full bg-[#EA6534]/[0.08] blur-[120px]"
+          className="hidden lg:block absolute -top-40 right-[8%] w-[420px] h-[420px] rounded-full bg-[#EA6534]/[0.08] blur-[120px]"
         />
         <motion.div
           animate={{ x: [0, -50, 0], y: [0, 45, 0] }}
           transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute bottom-[10%] left-[6%] w-[360px] h-[360px] rounded-full bg-[#D64F22]/[0.07] blur-[110px]"
+          className="hidden lg:block absolute bottom-[10%] left-[6%] w-[360px] h-[360px] rounded-full bg-[#D64F22]/[0.07] blur-[110px]"
         />
       </div>
 
@@ -394,33 +419,37 @@ function PortfolioApp() {
         onCopyLink={() => void handleCopyLink()}
       />
 
-      <ProjectModal
-        project={activeProject}
-        allProjects={bundle.projects}
-        onClose={() => setActiveProject(null)}
-        onNavigate={(project) => setActiveProject(project)}
-      />
+      <Suspense fallback={null}>
+        {activeProject && (
+          <ProjectModal
+            project={activeProject}
+            allProjects={bundle.projects}
+            onClose={() => setActiveProject(null)}
+            onNavigate={(project) => setActiveProject(project)}
+          />
+        )}
 
-      {ownerAuthenticated && (
-        <OwnerEditorDrawer
-          open={editorOpen}
-          bundle={bundle}
-          isSeeded={isSeeded}
-          onClose={() => setEditorOpen(false)}
-          onPublishStarter={() => handlePublishStarter(DEFAULT_PORTFOLIO)}
-          onSaveProfile={handleSaveProfile}
-          onToggleVisibility={handleToggleVisibility}
-          onSaveProject={handleSaveProject}
-          onDeleteProject={handleDeleteProject}
-          onSaveExperience={handleSaveExperience}
-          onDeleteExperience={handleDeleteExperience}
-          onSaveSkillGroup={handleSaveSkillGroup}
-          onDeleteSkillGroup={handleDeleteSkillGroup}
-          onSaveEducation={handleSaveEducation}
-          onDeleteEducation={handleDeleteEducation}
-          onCopyLink={() => void handleCopyLink()}
-        />
-      )}
+        {ownerAuthenticated && editorOpen && (
+          <OwnerEditorDrawer
+            open={editorOpen}
+            bundle={bundle}
+            isSeeded={isSeeded}
+            onClose={() => setEditorOpen(false)}
+            onPublishStarter={() => handlePublishStarter(DEFAULT_PORTFOLIO)}
+            onSaveProfile={handleSaveProfile}
+            onToggleVisibility={handleToggleVisibility}
+            onSaveProject={handleSaveProject}
+            onDeleteProject={handleDeleteProject}
+            onSaveExperience={handleSaveExperience}
+            onDeleteExperience={handleDeleteExperience}
+            onSaveSkillGroup={handleSaveSkillGroup}
+            onDeleteSkillGroup={handleDeleteSkillGroup}
+            onSaveEducation={handleSaveEducation}
+            onDeleteEducation={handleDeleteEducation}
+            onCopyLink={() => void handleCopyLink()}
+          />
+        )}
+      </Suspense>
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>

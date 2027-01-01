@@ -199,6 +199,8 @@ export function ProjectsSection({ projects, onSelectProject }: ProjectsSectionPr
                     <img
                       src={project.imageUrl}
                       alt={project.title}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-contain bg-[#141416] transition-transform duration-500 group-hover:scale-[1.02]"
                     />

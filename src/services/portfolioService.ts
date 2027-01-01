@@ -12,7 +12,7 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { db, handleFirestoreError, isFirebaseConfigured, OperationType } from '../firebase';
 import {
   PORTFOLIO_DOC_ID,
   PortfolioBundle,
@@ -33,12 +33,19 @@ export type PortfolioLoadResult =
   | { status: 'not_seeded'; bundle: null }
   | { status: 'private'; bundle: null };
 
+function requireDb() {
+  if (!db) {
+    throw new Error('Cloud database is not configured.');
+  }
+  return db;
+}
+
 function profileDocRef() {
-  return doc(db, 'portfolios', PORTFOLIO_DOC_ID);
+  return doc(requireDb(), 'portfolios', PORTFOLIO_DOC_ID);
 }
 
 function subCollectionRef(sub: 'projects' | 'experiences' | 'skills' | 'education') {
-  return collection(db, 'portfolios', PORTFOLIO_DOC_ID, sub);
+  return collection(requireDb(), 'portfolios', PORTFOLIO_DOC_ID, sub);
 }
 
 function normalizeProfile(raw: Record<string, unknown>): PortfolioProfile {
@@ -147,6 +154,9 @@ function isPermissionDeniedError(error: unknown): boolean {
 }
 
 export async function fetchPortfolioBundle(isOwnerUser: boolean): Promise<PortfolioLoadResult> {
+  if (!isFirebaseConfigured || !db) {
+    return { status: 'not_seeded', bundle: null };
+  }
   const path = `portfolios/${PORTFOLIO_DOC_ID}`;
   let profileSnap;
   try {
@@ -257,10 +267,11 @@ export async function seedPortfolioBundle(ownerUid: string, bundle: PortfolioBun
       updatedAt: serverTimestamp(),
     });
 
-    const batch = writeBatch(db);
+    const firestore = requireDb();
+    const batch = writeBatch(firestore);
     bundle.projects.forEach((project, idx) => {
       if (!isValidDocumentId(project.id)) return;
-      batch.set(doc(db, path, 'projects', project.id), {
+      batch.set(doc(firestore, path, 'projects', project.id), {
         ...buildProjectPayload({ ...project, sortOrder: idx }),
         ownerUid,
         createdAt: serverTimestamp(),
@@ -269,7 +280,7 @@ export async function seedPortfolioBundle(ownerUid: string, bundle: PortfolioBun
     });
     bundle.experiences.forEach((exp, idx) => {
       if (!isValidDocumentId(exp.id)) return;
-      batch.set(doc(db, path, 'experiences', exp.id), {
+      batch.set(doc(firestore, path, 'experiences', exp.id), {
         ...buildExperiencePayload({ ...exp, sortOrder: idx }),
         ownerUid,
         createdAt: serverTimestamp(),
@@ -278,7 +289,7 @@ export async function seedPortfolioBundle(ownerUid: string, bundle: PortfolioBun
     });
     bundle.skills.forEach((skill, idx) => {
       if (!isValidDocumentId(skill.id)) return;
-      batch.set(doc(db, path, 'skills', skill.id), {
+      batch.set(doc(firestore, path, 'skills', skill.id), {
         ...buildSkillPayload({ ...skill, sortOrder: idx }),
         ownerUid,
         createdAt: serverTimestamp(),
@@ -287,7 +298,7 @@ export async function seedPortfolioBundle(ownerUid: string, bundle: PortfolioBun
     });
     bundle.education.forEach((edu, idx) => {
       if (!isValidDocumentId(edu.id)) return;
-      batch.set(doc(db, path, 'education', edu.id), {
+      batch.set(doc(firestore, path, 'education', edu.id), {
         ...buildEducationPayload({ ...edu, sortOrder: idx }),
         ownerUid,
         createdAt: serverTimestamp(),
@@ -344,7 +355,7 @@ export async function saveProject(
 ): Promise<void> {
   const path = `portfolios/${PORTFOLIO_DOC_ID}/projects/${project.id}`;
   try {
-    const ref = doc(db, 'portfolios', PORTFOLIO_DOC_ID, 'projects', project.id);
+    const ref = doc(requireDb(), 'portfolios', PORTFOLIO_DOC_ID, 'projects', project.id);
     if (isExisting) {
       await updateDoc(ref, {
         ...buildProjectPayload(project),
@@ -366,7 +377,7 @@ export async function saveProject(
 export async function deleteProject(projectId: string): Promise<void> {
   const path = `portfolios/${PORTFOLIO_DOC_ID}/projects/${projectId}`;
   try {
-    await deleteDoc(doc(db, 'portfolios', PORTFOLIO_DOC_ID, 'projects', projectId));
+    await deleteDoc(doc(requireDb(), 'portfolios', PORTFOLIO_DOC_ID, 'projects', projectId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -379,7 +390,7 @@ export async function saveExperience(
 ): Promise<void> {
   const path = `portfolios/${PORTFOLIO_DOC_ID}/experiences/${exp.id}`;
   try {
-    const ref = doc(db, 'portfolios', PORTFOLIO_DOC_ID, 'experiences', exp.id);
+    const ref = doc(requireDb(), 'portfolios', PORTFOLIO_DOC_ID, 'experiences', exp.id);
     if (isExisting) {
       await updateDoc(ref, {
         ...buildExperiencePayload(exp),
@@ -401,7 +412,7 @@ export async function saveExperience(
 export async function deleteExperience(experienceId: string): Promise<void> {
   const path = `portfolios/${PORTFOLIO_DOC_ID}/experiences/${experienceId}`;
   try {
-    await deleteDoc(doc(db, 'portfolios', PORTFOLIO_DOC_ID, 'experiences', experienceId));
+    await deleteDoc(doc(requireDb(), 'portfolios', PORTFOLIO_DOC_ID, 'experiences', experienceId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -414,7 +425,7 @@ export async function saveSkillGroup(
 ): Promise<void> {
   const path = `portfolios/${PORTFOLIO_DOC_ID}/skills/${skill.id}`;
   try {
-    const ref = doc(db, 'portfolios', PORTFOLIO_DOC_ID, 'skills', skill.id);
+    const ref = doc(requireDb(), 'portfolios', PORTFOLIO_DOC_ID, 'skills', skill.id);
     if (isExisting) {
       await updateDoc(ref, {
         ...buildSkillPayload(skill),
@@ -436,7 +447,7 @@ export async function saveSkillGroup(
 export async function deleteSkillGroup(skillId: string): Promise<void> {
   const path = `portfolios/${PORTFOLIO_DOC_ID}/skills/${skillId}`;
   try {
-    await deleteDoc(doc(db, 'portfolios', PORTFOLIO_DOC_ID, 'skills', skillId));
+    await deleteDoc(doc(requireDb(), 'portfolios', PORTFOLIO_DOC_ID, 'skills', skillId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -449,7 +460,7 @@ export async function saveEducation(
 ): Promise<void> {
   const path = `portfolios/${PORTFOLIO_DOC_ID}/education/${edu.id}`;
   try {
-    const ref = doc(db, 'portfolios', PORTFOLIO_DOC_ID, 'education', edu.id);
+    const ref = doc(requireDb(), 'portfolios', PORTFOLIO_DOC_ID, 'education', edu.id);
     if (isExisting) {
       await updateDoc(ref, {
         ...buildEducationPayload(edu),
@@ -471,7 +482,7 @@ export async function saveEducation(
 export async function deleteEducation(educationId: string): Promise<void> {
   const path = `portfolios/${PORTFOLIO_DOC_ID}/education/${educationId}`;
   try {
-    await deleteDoc(doc(db, 'portfolios', PORTFOLIO_DOC_ID, 'education', educationId));
+    await deleteDoc(doc(requireDb(), 'portfolios', PORTFOLIO_DOC_ID, 'education', educationId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

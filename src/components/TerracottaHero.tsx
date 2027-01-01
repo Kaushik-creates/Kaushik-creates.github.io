@@ -100,8 +100,8 @@ export function TerracottaHero({
         hasOwnerBar ? 'pt-3 pb-6' : 'py-2.5 sm:py-6 lg:py-8'
       } flex items-stretch overflow-hidden`}
     >
-      {/* Ambient dark amber-red diagonal glowing streaks behind hero frame */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+      {/* Ambient dark amber-red diagonal glowing streaks behind hero frame (desktop only for snappy mobile GPUs) */}
+      <div aria-hidden="true" className="hidden lg:block pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <div className="absolute -top-32 -left-40 w-[160%] h-72 rotate-[26deg] amber-streak opacity-45 blur-xl" />
         <div className="absolute bottom-10 -right-40 w-[130%] h-56 rotate-[-18deg] amber-streak opacity-30 blur-2xl" />
       </div>
@@ -166,7 +166,7 @@ export function TerracottaHero({
             <motion.span
               key={i}
               style={{ left: p.x, top: p.y, width: p.size, height: p.size }}
-              className="absolute rounded-full bg-[#FFE2C6]/80 shadow-[0_0_8px_rgba(255,226,198,0.85)]"
+              className={`${i >= 4 ? 'hidden sm:block ' : ''}absolute rounded-full bg-[#FFE2C6]/80 shadow-[0_0_8px_rgba(255,226,198,0.85)]`}
               animate={{ y: [-12, 16, -12], x: [-6, 6, -6], opacity: [0.25, 0.85, 0.25] }}
               transition={{
                 duration: p.dur,
@@ -311,11 +311,17 @@ export function TerracottaHero({
             >
               <img
                 src={
-                  !profile.heroImageUrl || profile.heroImageUrl.includes('kaushik_side_hero_')
+                  !profile.heroImageUrl ||
+                  profile.heroImageUrl.includes('kaushik_side_hero_') ||
+                  profile.heroImageUrl.includes('kaushik_hero_cutout.png')
                     ? HERO_PORTRAIT_URL
                     : profile.heroImageUrl
                 }
                 alt={profile.heroImageAlt || 'Kaushik Jain portrait'}
+                width={896}
+                height={1200}
+                decoding="async"
+                fetchPriority="high"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-contain object-bottom origin-bottom scale-[1.16] sm:scale-[1.14] lg:scale-[1.18] select-none"
                 style={{
@@ -397,6 +403,9 @@ export function TerracottaHero({
               <img
                 src={AVATAR_PORTRAIT_URL}
                 alt="Kaushik Jain"
+                width={72}
+                height={72}
+                decoding="async"
                 className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-lg object-cover object-top bg-[#C85328] shrink-0"
               />
               <div className="flex-1 min-w-0 pr-1">
